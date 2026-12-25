@@ -11,6 +11,22 @@ jobs:
       - run: cp lib/main.dart /tmp/main.dart
       - run: flutter create --overwrite --project-name easy_chat_pk --org com.easychatpk .
       - run: cp /tmp/main.dart lib/main.dart
+      - run: sed -i 's/android:label="[^"]*"/android:label="Easy Chat PK"/' android/app/src/main/AndroidManifest.xml
+      - run: pip install pillow
+      - run: |
+          python3 - << 'PY'
+          from PIL import Image
+          import os
+          im = Image.open("IMG-20261224-WA6174.jpg").convert("RGB")
+          w,h = im.size
+          s = min(w,h)
+          im = im.crop(((w-s)//2,(h-s)//2,(w+s)//2,(h+s)//2))
+          sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
+          for k,v in sizes.items():
+              p = f"android/app/src/main/res/mipmap-{k}/ic_launcher.png"
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              im.resize((v,v)).save(p)
+          PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
