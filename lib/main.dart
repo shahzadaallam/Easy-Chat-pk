@@ -438,6 +438,14 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
   final TextEditingController controller =
       TextEditingController();
+  bool showEmoji = false;
+  bool isTyping = false;
+
+  final List<String> emojis = [
+    '😀', '😂', '😍', '😎', '😢', '😡',
+    '👍', '👎', '❤️', '🔥', '🎉', '🙏',
+    '😴', '🤔', '👏', '💯', '😅', '🥰',
+  ];
 
   String nowTime() {
     final t = TimeOfDay.now();
@@ -448,13 +456,24 @@ class _ChatScreenState extends State<ChatScreen> {
     if (controller.text.trim().isEmpty) return;
     setState(() {
       messages.add(Msg(controller.text.trim(), true));
+      showEmoji = false;
     });
     controller.clear();
-    Future.delayed(Duration(seconds: 1), () {
+
+    Future.delayed(Duration(milliseconds: 600), () {
       if (mounted) {
         setState(() {
+          isTyping = true;
+        });
+      }
+    });
+
+    Future.delayed(Duration(seconds: 2), () {
+      if (mounted) {
+        setState(() {
+          isTyping = false;
           messages.add(
-            Msg('Theek hun bro, tum sunao?', false),
+            Msg('Theek hun bro, tum sunao? 😀', false),
           );
         });
       }
@@ -474,7 +493,7 @@ class _ChatScreenState extends State<ChatScreen> {
               style: TextStyle(color: Colors.white),
             ),
             Text(
-              'online',
+              isTyping ? 'typing...' : 'online',
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 12,
@@ -508,7 +527,10 @@ class _ChatScreenState extends State<ChatScreen> {
                       crossAxisAlignment:
                           CrossAxisAlignment.end,
                       children: [
-                        Text(messages[i].text),
+                        Text(
+                          messages[i].text,
+                          style: TextStyle(fontSize: 16),
+                        ),
                         Text(
                           messages[i].isMe
                               ? '${nowTime()} ✓✓'
@@ -527,10 +549,36 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
+          if (isTyping)
+            Padding(
+              padding: EdgeInsets.only(left: 15, bottom: 5),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${widget.name} typing hai...',
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: EdgeInsets.all(8),
             child: Row(
               children: [
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      showEmoji = !showEmoji;
+                    });
+                  },
+                  icon: Icon(
+                    Icons.emoji_emotions,
+                    color: Color(0xFF075E54),
+                    size: 30,
+                  ),
+                ),
                 Expanded(
                   child: TextField(
                     controller: controller,
@@ -553,6 +601,29 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
           ),
+          if (showEmoji)
+            Container(
+              height: 180,
+              color: Colors.grey[200],
+              child: GridView.count(
+                crossAxisCount: 6,
+                children: emojis.map((e) {
+                  return InkWell(
+                    onTap: () {
+                      setState(() {
+                        controller.text = controller.text + e;
+                      });
+                    },
+                    child: Center(
+                      child: Text(
+                        e,
+                        style: TextStyle(fontSize: 30),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
         ],
       ),
     );
