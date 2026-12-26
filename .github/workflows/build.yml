@@ -11,6 +11,7 @@ jobs:
       - run: cp lib/main.dart /tmp/main.dart
       - run: flutter create --overwrite --project-name easy_chat_pk --org com.easychatpk .
       - run: cp /tmp/main.dart lib/main.dart
+      - run: flutter pub add image_picker shared_preferences url_launcher
       - run: sed -i 's/android:label="[^"]*"/android:label="Easy Chat PK"/' android/app/src/main/AndroidManifest.xml
       - run: pip install pillow
       - run: |
