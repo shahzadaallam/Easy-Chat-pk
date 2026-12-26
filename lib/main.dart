@@ -7,6 +7,7 @@ void main() {
 String myName = 'Mera Naam';
 String myAbout = 'Hey there! I am using Easy Chat PK';
 String myStatus = 'Tap to add status update';
+ValueNotifier<bool> darkMode = ValueNotifier(false);
 
 List<List<String>> allChats = [
   ['Ahmed Bro', 'Assalam o Alaikum', '10:30 AM', '2'],
@@ -17,9 +18,18 @@ List<List<String>> allChats = [
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: HomePage(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: darkMode,
+      builder: (context, isDark, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData.light(),
+          darkTheme: ThemeData.dark(),
+          themeMode:
+              isDark ? ThemeMode.dark : ThemeMode.light,
+          home: HomePage(),
+        );
+      },
     );
   }
 }
@@ -85,18 +95,30 @@ class _HomePageState extends State<HomePage> {
             PopupMenuButton<String>(
               icon: Icon(Icons.more_vert, color: Colors.white),
               onSelected: (v) async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ProfilePage(),
-                  ),
-                );
-                setState(() {});
+                if (v == 'd') {
+                  darkMode.value = !darkMode.value;
+                } else {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ProfilePage(),
+                    ),
+                  );
+                  setState(() {});
+                }
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'p',
                   child: Text('Profile'),
+                ),
+                PopupMenuItem(
+                  value: 'd',
+                  child: Text(
+                    darkMode.value
+                        ? 'Light Mode ☀️'
+                        : 'Dark Mode 🌙',
+                  ),
                 ),
               ],
             ),
@@ -482,6 +504,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark =
+        Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Color(0xFF075E54),
@@ -519,8 +543,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: messages[i].isMe
-                          ? Color(0xFFDCF8C6)
-                          : Colors.white,
+                          ? (isDark
+                              ? Color(0xFF005C4B)
+                              : Color(0xFFDCF8C6))
+                          : (isDark
+                              ? Color(0xFF202C33)
+                              : Colors.white),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -538,7 +566,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           style: TextStyle(
                             fontSize: 10,
                             color: messages[i].isMe
-                                ? Colors.blue
+                                ? Colors.lightBlue
                                 : Colors.grey,
                           ),
                         ),
@@ -575,7 +603,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   },
                   icon: Icon(
                     Icons.emoji_emotions,
-                    color: Color(0xFF075E54),
+                    color: Color(0xFF25D366),
                     size: 30,
                   ),
                 ),
@@ -595,7 +623,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   onPressed: send,
                   icon: Icon(
                     Icons.send,
-                    color: Color(0xFF075E54),
+                    color: Color(0xFF25D366),
                   ),
                 ),
               ],
@@ -604,7 +632,9 @@ class _ChatScreenState extends State<ChatScreen> {
           if (showEmoji)
             Container(
               height: 180,
-              color: Colors.grey[200],
+              color: isDark
+                  ? Color(0xFF202C33)
+                  : Colors.grey[200],
               child: GridView.count(
                 crossAxisCount: 6,
                 children: emojis.map((e) {
