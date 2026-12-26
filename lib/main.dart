@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -7,12 +11,14 @@ void main() {
 String myName = 'Mera Naam';
 String myAbout = 'Hey there! I am using Easy Chat PK';
 String myStatus = 'Tap to add status update';
+String myId = Random().nextInt(999999999).toString();
 ValueNotifier<bool> darkMode = ValueNotifier(false);
+const String dbUrl = 'https://easy-chat-pk-default-rtdb.firebaseio.com';
 
 List<List<String>> allChats = [
-  ['Ahmed Bro', 'Assalam o Alaikum', '10:30 AM', '2'],
-  ['Ali', 'Call kar lo', '9:15 AM', '1'],
-  ['Family Group', 'Khana kha liya?', 'Kal', '5'],
+  ['Ahmed Bro', 'Assalam o Alaikum', '10:30 AM', '0'],
+  ['Ali', 'Call kar lo', '9:15 AM', '0'],
+  ['Family Group', 'Khana kha liya?', 'Kal', '0'],
 ];
 
 class MyApp extends StatelessWidget {
@@ -43,7 +49,7 @@ class _HomePageState extends State<HomePage> {
     final c = TextEditingController();
     showDialog(
       context: context,
-      builder: (_) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: Text('Naya Contact'),
           content: TextField(
@@ -52,7 +58,7 @@ class _HomePageState extends State<HomePage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text('Cancel'),
             ),
             TextButton(
@@ -62,7 +68,7 @@ class _HomePageState extends State<HomePage> {
                     allChats.insert(0, [c.text.trim(), 'Chat shuru karo', 'Abhi', '0']);
                   });
                 }
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
               child: Text('Add Karo'),
             ),
@@ -107,11 +113,7 @@ class _HomePageState extends State<HomePage> {
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
-            tabs: [
-              Tab(text: 'CHATS'),
-              Tab(text: 'STATUS'),
-              Tab(text: 'CALLS'),
-            ],
+            tabs: [Tab(text: 'CHATS'), Tab(text: 'STATUS'), Tab(text: 'CALLS')],
           ),
         ),
         body: TabBarView(children: [ChatsTab(), StatusTab(), CallsTab()]),
@@ -266,20 +268,9 @@ class _ChatsTabState extends State<ChatsTab> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(chats[i][1]),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(chats[i][2], style: TextStyle(color: Colors.green)),
-                          if (chats[i][3] != '0')
-                            CircleAvatar(
-                              radius: 10,
-                              backgroundColor: Color(0xFF25D366),
-                              child: Text(
-                                chats[i][3],
-                                style: TextStyle(fontSize: 11, color: Colors.white),
-                              ),
-                            ),
-                        ],
+                      trailing: Text(
+                        chats[i][2],
+                        style: TextStyle(color: Colors.green),
                       ),
                       onTap: () {
                         Navigator.push(
@@ -289,9 +280,7 @@ class _ChatsTabState extends State<ChatsTab> {
                           ),
                         );
                       },
-                      onLongPress: () {
-                        deleteChat(chats[i]);
-                      },
+                      onLongPress: () => deleteChat(chats[i]),
                     );
                   },
                 ),
@@ -360,14 +349,6 @@ class _StatusTabState extends State<StatusTab> {
           title: Text('Ahmed Bro'),
           subtitle: Text('10 minutes ago'),
         ),
-        ListTile(
-          leading: CircleAvatar(
-            backgroundColor: Colors.teal,
-            child: Text('A', style: TextStyle(color: Colors.white)),
-          ),
-          title: Text('Ali'),
-          subtitle: Text('1 hour ago'),
-        ),
       ],
     );
   }
@@ -387,15 +368,6 @@ class CallsTab extends StatelessWidget {
           subtitle: Text('Today, 10:30 AM'),
           trailing: Icon(Icons.call, color: Color(0xFF075E54)),
         ),
-        ListTile(
-          leading: CircleAvatar(
-            backgroundColor: Colors.teal,
-            child: Text('A', style: TextStyle(color: Colors.white)),
-          ),
-          title: Text('Ali'),
-          subtitle: Text('Yesterday, 9:15 PM'),
-          trailing: Icon(Icons.videocam, color: Color(0xFF075E54)),
-        ),
       ],
     );
   }
@@ -403,8 +375,10 @@ class CallsTab extends StatelessWidget {
 
 class Msg {
   final String text;
-  final bool isMe;
-  Msg(this.text, this.isMe);
+  final String sender;
+  final String senderId;
+  final int time;
+  Msg(this.text, this.sender, this.senderId, this.time);
 }
 
 class ChatScreen extends StatefulWidget {
@@ -415,13 +389,10 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final List<Msg> messages = [
-    Msg('Assalam o Alaikum', false),
-    Msg('Walaikum Assalam, kya haal hai?', true),
-  ];
+  List<Msg> messages = [];
   final TextEditingController controller = TextEditingController();
   bool showEmoji = false;
-  bool isTyping = false;
+  Timer? timer;
 
   final List<String> emojis = [
     '😀', '😂', '😍', '😎', '😢', '😡',
@@ -429,59 +400,72 @@ class _ChatScreenState extends State<ChatScreen> {
     '😴', '🤔', '👏', '💯', '😅', '🥰',
   ];
 
-  String nowTime() {
-    final t = TimeOfDay.now();
-    return t.format(context);
+  String room() {
+    return widget.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_');
   }
 
-  void send() {
-    if (controller.text.trim().isEmpty) return;
+  @override
+  void initState() {
+    super.initState();
+    loadMessages();
+    timer = Timer.periodic(Duration(seconds: 2), (_) => loadMessages());
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> loadMessages() async {
+    try {
+      final client = HttpClient();
+      final req = await client.getUrl(Uri.parse(dbUrl + '/chats/' + room() + '.json'));
+      final res = await req.close();
+      final body = await res.transform(utf8.decoder).join();
+      client.close();
+      if (body == 'null' || body.isEmpty) return;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final list = <Msg>[];
+      data.forEach((key, value) {
+        list.add(Msg(
+          value['text'] ?? '',
+          value['sender'] ?? '',
+          value['senderId'] ?? '',
+          value['time'] ?? 0,
+        ));
+      });
+      list.sort((a, b) => a.time.compareTo(b.time));
+      if (mounted) {
+        setState(() {
+          messages = list;
+        });
+      }
+    } catch (e) {}
+  }
+
+  Future<void> send() async {
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+    controller.clear();
     setState(() {
-      messages.add(Msg(controller.text.trim(), true));
       showEmoji = false;
     });
-    controller.clear();
-    Future.delayed(Duration(milliseconds: 600), () {
-      if (mounted) {
-        setState(() {
-          isTyping = true;
-        });
-      }
-    });
-    Future.delayed(Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          isTyping = false;
-          messages.add(Msg('Theek hun bro, tum sunao?', false));
-        });
-      }
-    });
-  }
-
-  void deleteMsg(int i) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('Message Delete Karen?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  messages.removeAt(i);
-                });
-                Navigator.pop(dialogContext);
-              },
-              child: Text('Delete', style: TextStyle(color: Colors.red)),
-            ),
-          ],
-        );
-      },
-    );
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(Uri.parse(dbUrl + '/chats/' + room() + '.json'));
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode({
+        'text': text,
+        'sender': myName,
+        'senderId': myId,
+        'time': DateTime.now().millisecondsSinceEpoch,
+      }));
+      final res = await req.close();
+      await res.drain();
+      client.close();
+      loadMessages();
+    } catch (e) {}
   }
 
   @override
@@ -494,10 +478,7 @@ class _ChatScreenState extends State<ChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.name, style: TextStyle(color: Colors.white)),
-            Text(
-              isTyping ? 'typing...' : 'online',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
+            Text('online', style: TextStyle(color: Colors.white70, fontSize: 12)),
           ],
         ),
         iconTheme: IconThemeData(color: Colors.white),
@@ -505,57 +486,50 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.all(12),
-              itemCount: messages.length,
-              itemBuilder: (context, i) {
-                return Align(
-                  alignment: messages[i].isMe
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: GestureDetector(
-                    onLongPress: () => deleteMsg(i),
-                    child: Container(
-                      margin: EdgeInsets.symmetric(vertical: 4),
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: messages[i].isMe
-                            ? (isDark ? Color(0xFF005C4B) : Color(0xFFDCF8C6))
-                            : (isDark ? Color(0xFF202C33) : Colors.white),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(messages[i].text, style: TextStyle(fontSize: 16)),
-                          Text(
-                            messages[i].isMe ? nowTime() + ' ✓✓' : nowTime(),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: messages[i].isMe
-                                  ? Colors.lightBlue
-                                  : Colors.grey,
-                            ),
+            child: messages.isEmpty
+                ? Center(child: Text('Pehla message bhejo'))
+                : ListView.builder(
+                    padding: EdgeInsets.all(12),
+                    itemCount: messages.length,
+                    itemBuilder: (context, i) {
+                      final isMe = messages[i].senderId == myId;
+                      final t = DateTime.fromMillisecondsSinceEpoch(messages[i].time);
+                      final timeText = TimeOfDay.fromDateTime(t).format(context);
+                      return Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: EdgeInsets.symmetric(vertical: 4),
+                          padding: EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isMe
+                                ? (isDark ? Color(0xFF005C4B) : Color(0xFFDCF8C6))
+                                : (isDark ? Color(0xFF202C33) : Colors.white),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ],
-                      ),
-                    ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (!isMe)
+                                Text(
+                                  messages[i].sender,
+                                  style: TextStyle(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              Text(messages[i].text, style: TextStyle(fontSize: 16)),
+                              Text(
+                                isMe ? timeText + ' ✓✓' : timeText,
+                                style: TextStyle(fontSize: 10, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
-          if (isTyping)
-            Padding(
-              padding: EdgeInsets.only(left: 15, bottom: 5),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.name + ' typing hai...',
-                  style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
-                ),
-              ),
-            ),
           Padding(
             padding: EdgeInsets.all(8),
             child: Row(
@@ -599,9 +573,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         controller.text = controller.text + e;
                       });
                     },
-                    child: Center(
-                      child: Text(e, style: TextStyle(fontSize: 30)),
-                    ),
+                    child: Center(child: Text(e, style: TextStyle(fontSize: 30))),
                   );
                 }).toList(),
               ),
