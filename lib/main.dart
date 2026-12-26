@@ -8,6 +8,12 @@ String myName = 'Mera Naam';
 String myAbout = 'Hey there! I am using Easy Chat PK';
 String myStatus = 'Tap to add status update';
 
+List<List<String>> allChats = [
+  ['Ahmed Bro', 'Assalam o Alaikum', '10:30 AM', '2'],
+  ['Ali', 'Call kar lo', '9:15 AM', '1'],
+  ['Family Group', 'Khana kha liya?', 'Kal', '5'],
+];
+
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -24,6 +30,46 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  void addContact() {
+    final c = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (_) {
+        return AlertDialog(
+          title: Text('Naya Contact'),
+          content: TextField(
+            controller: c,
+            decoration: InputDecoration(
+              hintText: 'Dost ka naam likho',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                if (c.text.trim().isNotEmpty) {
+                  setState(() {
+                    allChats.insert(0, [
+                      c.text.trim(),
+                      'Chat shuru karo',
+                      'Abhi',
+                      '0',
+                    ]);
+                  });
+                }
+                Navigator.pop(context);
+              },
+              child: Text('Add Karo'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -75,8 +121,8 @@ class _HomePageState extends State<HomePage> {
         ),
         floatingActionButton: FloatingActionButton(
           backgroundColor: Color(0xFF25D366),
-          onPressed: () {},
-          child: Icon(Icons.message, color: Colors.white),
+          onPressed: addContact,
+          child: Icon(Icons.person_add, color: Colors.white),
         ),
       ),
     );
@@ -110,10 +156,12 @@ class _ProfilePageState extends State<ProfilePage> {
             CircleAvatar(
               radius: 55,
               backgroundColor: Color(0xFF25D366),
-              child: Icon(
-                Icons.person,
-                size: 60,
-                color: Colors.white,
+              child: Text(
+                myName.isEmpty ? '?' : myName[0].toUpperCase(),
+                style: TextStyle(
+                  fontSize: 45,
+                  color: Colors.white,
+                ),
               ),
             ),
             SizedBox(height: 25),
@@ -154,41 +202,95 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-class ChatsTab extends StatelessWidget {
+class ChatsTab extends StatefulWidget {
+  @override
+  State<ChatsTab> createState() => _ChatsTabState();
+}
+
+class _ChatsTabState extends State<ChatsTab> {
+  String search = '';
+
   @override
   Widget build(BuildContext context) {
-    final chats = [
-      ['Ahmed Bro', 'Assalam o Alaikum', '10:30 AM'],
-      ['Ali', 'Call kar lo', '9:15 AM'],
-      ['Family Group', 'Khana kha liya?', 'Kal'],
-    ];
-    return ListView.builder(
-      itemCount: chats.length,
-      itemBuilder: (context, i) {
-        return ListTile(
-          leading: CircleAvatar(
-            backgroundColor: Color(0xFF25D366),
-            child: Icon(Icons.person, color: Colors.white),
-          ),
-          title: Text(
-            chats[i][0],
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(chats[i][1]),
-          trailing: Text(
-            chats[i][2],
-            style: TextStyle(color: Colors.green),
-          ),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ChatScreen(name: chats[i][0]),
+    final chats = allChats.where((c) {
+      return c[0].toLowerCase().contains(
+            search.toLowerCase(),
+          );
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.all(10),
+          child: TextField(
+            onChanged: (v) {
+              setState(() {
+                search = v;
+              });
+            },
+            decoration: InputDecoration(
+              hintText: 'Search karo...',
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(25),
               ),
-            );
-          },
-        );
-      },
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            itemCount: chats.length,
+            itemBuilder: (context, i) {
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Color(0xFF25D366),
+                  child: Text(
+                    chats[i][0][0].toUpperCase(),
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+                title: Text(
+                  chats[i][0],
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(chats[i][1]),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      chats[i][2],
+                      style: TextStyle(color: Colors.green),
+                    ),
+                    if (chats[i][3] != '0')
+                      CircleAvatar(
+                        radius: 10,
+                        backgroundColor: Color(0xFF25D366),
+                        child: Text(
+                          chats[i][3],
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ChatScreen(name: chats[i][0]),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -252,7 +354,10 @@ class _StatusTabState extends State<StatusTab> {
         ListTile(
           leading: CircleAvatar(
             backgroundColor: Colors.teal,
-            child: Icon(Icons.person, color: Colors.white),
+            child: Text(
+              'A',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           title: Text('Ahmed Bro'),
           subtitle: Text('10 minutes ago'),
@@ -260,7 +365,10 @@ class _StatusTabState extends State<StatusTab> {
         ListTile(
           leading: CircleAvatar(
             backgroundColor: Colors.teal,
-            child: Icon(Icons.person, color: Colors.white),
+            child: Text(
+              'A',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           title: Text('Ali'),
           subtitle: Text('1 hour ago'),
@@ -278,16 +386,25 @@ class CallsTab extends StatelessWidget {
         ListTile(
           leading: CircleAvatar(
             backgroundColor: Colors.teal,
-            child: Icon(Icons.person, color: Colors.white),
+            child: Text(
+              'A',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           title: Text('Ahmed Bro'),
           subtitle: Text('Today, 10:30 AM'),
-          trailing: Icon(Icons.call, color: Color(0xFF075E54)),
+          trailing: Icon(
+            Icons.call,
+            color: Color(0xFF075E54),
+          ),
         ),
         ListTile(
           leading: CircleAvatar(
             backgroundColor: Colors.teal,
-            child: Icon(Icons.person, color: Colors.white),
+            child: Text(
+              'A',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           title: Text('Ali'),
           subtitle: Text('Yesterday, 9:15 PM'),
@@ -322,6 +439,11 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController controller =
       TextEditingController();
 
+  String nowTime() {
+    final t = TimeOfDay.now();
+    return t.format(context);
+  }
+
   void send() {
     if (controller.text.trim().isEmpty) return;
     setState(() {
@@ -344,9 +466,21 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Color(0xFF075E54),
-        title: Text(
-          widget.name,
-          style: TextStyle(color: Colors.white),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.name,
+              style: TextStyle(color: Colors.white),
+            ),
+            Text(
+              'online',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+              ),
+            ),
+          ],
         ),
         iconTheme: IconThemeData(color: Colors.white),
       ),
@@ -370,7 +504,24 @@ class _ChatScreenState extends State<ChatScreen> {
                           : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(messages[i].text),
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.end,
+                      children: [
+                        Text(messages[i].text),
+                        Text(
+                          messages[i].isMe
+                              ? '${nowTime()} ✓✓'
+                              : nowTime(),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: messages[i].isMe
+                                ? Colors.blue
+                                : Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -385,7 +536,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     controller: controller,
                     decoration: InputDecoration(
                       hintText: 'Message likho...',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(25),
+                      ),
                     ),
                   ),
                 ),
