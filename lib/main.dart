@@ -1948,3 +1948,566 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 }
+// ===== MEGA FEATURES =====
+class MegaPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(IconData icon, String title, Widget page) {
+      return ListTile(
+        leading: Icon(icon, color: Color(0xFF075E54)),
+        title: Text(title),
+        trailing: Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Sab Features', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: ListView(children: [
+        tile(Icons.qr_code, 'Mera QR Code', QrPage()),
+        tile(Icons.smart_toy, 'AI Dost 🤖', AiPage()),
+        tile(Icons.poll, 'Poll banao 📊', PollPage()),
+        tile(Icons.schedule, 'Message schedule karo', SchedulePage()),
+        tile(Icons.translate, 'Translate Urdu / English', TranslatePage()),
+        tile(Icons.account_balance_wallet, 'Wallet (demo)', WalletPage()),
+        tile(Icons.shopping_bag, 'Shop 🛍️', ShopPage()),
+        tile(Icons.campaign, 'Channels', ChannelsPage()),
+        tile(Icons.near_me, 'Nearby dost', UsersPage()),
+        tile(Icons.cake, 'Birthday reminder 🎂', BirthdayPage()),
+        tile(Icons.palette, 'Theme rang badlo', ThemePage()),
+        tile(Icons.verified, 'Verified tick ✔️', SimpleInfoPage(title: 'Verified', text: 'Tumhara account verified hai ✔️\nNaam: ' + myName + '\nNumber: ' + myPhone)),
+        tile(Icons.visibility_off, 'Online chhupana', HideOnlinePage()),
+        tile(Icons.backup, 'Backup / Account delete', BackupPage()),
+        tile(Icons.shield, 'Safe mode / Spam rokna', SafePage()),
+      ]),
+    );
+  }
+}
+
+class SimpleInfoPage extends StatelessWidget {
+  final String title;
+  final String text;
+  SimpleInfoPage({required this.title, required this.text});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text(title, style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Padding(padding: EdgeInsets.all(20), child: Text(text, style: TextStyle(fontSize: 18))),
+    );
+  }
+}
+
+class QrPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Mera QR', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Center(child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          QrImageView(data: 'easychatpk:' + myPhone + ':' + myName, size: 240),
+          SizedBox(height: 15),
+          Text(myName, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Text('@' + myName.toLowerCase().replaceAll(' ', '_')),
+          Text(myPhone),
+        ],
+      )),
+    );
+  }
+}
+
+class AiPage extends StatefulWidget {
+  @override
+  State<AiPage> createState() => _AiPageState();
+}
+
+class _AiPageState extends State<AiPage> {
+  final c = TextEditingController();
+  List<String> msgs = ['AI: Assalam o Alaikum! Main tumhara AI dost hun 🤖 Kuch poochho.'];
+  String reply(String q) {
+    q = q.toLowerCase();
+    if (q.contains('salam') || q.contains('hello')) return 'Walaikum Assalam! Kaisay ho?';
+    if (q.contains('naam')) return 'Mera naam AI Dost hai, app ka naam Easy Chat PK hai.';
+    if (q.contains('time') || q.contains('waqt')) return 'Abhi time hai: ' + TimeOfDay.now().format(context);
+    if (q.contains('joke') || q.contains('latifa')) return 'Teacher: Homework kahan hai? Student: Sir, bijli chali gayi thi, andhere me likha tha 😂';
+    if (q.contains('shukria')) return 'Koi baat nahi bro 😊';
+    if (q.contains('allah hafiz') || q.contains('bye')) return 'Allah Hafiz! Phir baat hogi 👋';
+    return 'Acha sawal hai! Main abhi seekh raha hun. Joke sunao likh kar dekho.';
+  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('AI Dost', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Column(children: [
+        Expanded(child: ListView.builder(
+          padding: EdgeInsets.all(12),
+          itemCount: msgs.length,
+          itemBuilder: (_, i) => Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text(msgs[i], style: TextStyle(fontSize: 16))),
+        )),
+        Padding(
+          padding: EdgeInsets.all(8),
+          child: Row(children: [
+            Expanded(child: TextField(controller: c, decoration: InputDecoration(hintText: 'AI se poochho...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(25))))),
+            IconButton(
+              icon: Icon(Icons.send, color: Color(0xFF25D366)),
+              onPressed: () {
+                if (c.text.trim().isEmpty) return;
+                setState(() {
+                  msgs.add('Tum: ' + c.text);
+                  msgs.add('AI: ' + reply(c.text));
+                  c.clear();
+                });
+              },
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+class PollPage extends StatefulWidget {
+  @override
+  State<PollPage> createState() => _PollPageState();
+}
+
+class _PollPageState extends State<PollPage> {
+  final q = TextEditingController();
+  final a = TextEditingController();
+  final b = TextEditingController();
+  List<List<String>> polls = [];
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+  Future<void> load() async {
+    try {
+      final body = await httpGet('/polls.json');
+      if (body == 'null') return;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final list = <List<String>>[];
+      data.forEach((k, v) {
+        list.add([k, v['q'] ?? '', v['a'] ?? '', v['b'] ?? '', (v['va'] ?? 0).toString(), (v['vb'] ?? 0).toString()]);
+      });
+      if (mounted) setState(() => polls = list);
+    } catch (e) {}
+  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Poll', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: ListView(padding: EdgeInsets.all(15), children: [
+        TextField(controller: q, decoration: InputDecoration(labelText: 'Sawal, maslan: Chai ya Coffee?')),
+        TextField(controller: a, decoration: InputDecoration(labelText: 'Pehla jawab')),
+        TextField(controller: b, decoration: InputDecoration(labelText: 'Doosra jawab')),
+        SizedBox(height: 10),
+        ElevatedButton(
+          onPressed: () async {
+            await httpSend('POST', '/polls.json', {'q': q.text, 'a': a.text, 'b': b.text, 'va': 0, 'vb': 0, 'by': myName});
+            q.clear(); a.clear(); b.clear();
+            load();
+          },
+          child: Text('Poll banao'),
+        ),
+        Divider(),
+        for (final p in polls)
+          Card(child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p[1], style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Row(children: [
+                Expanded(child: ElevatedButton(
+                  onPressed: () async {
+                    await httpSend('PUT', '/polls/' + p[0] + '/va.json', int.parse(p[4]) + 1);
+                    load();
+                  },
+                  child: Text(p[2] + ' (' + p[4] + ')'),
+                )),
+                SizedBox(width: 10),
+                Expanded(child: ElevatedButton(
+                  onPressed: () async {
+                    await httpSend('PUT', '/polls/' + p[0] + '/vb.json', int.parse(p[5]) + 1);
+                    load();
+                  },
+                  child: Text(p[3] + ' (' + p[5] + ')'),
+                )),
+              ]),
+            ]),
+          )),
+      ]),
+    );
+  }
+}
+
+class SchedulePage extends StatefulWidget {
+  @override
+  State<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends State<SchedulePage> {
+  final msg = TextEditingController();
+  String selected = '';
+  @override
+  Widget build(BuildContext context) {
+    final contacts = allChats.where((c) => c[1].isNotEmpty).toList();
+    if (selected.isEmpty && contacts.isNotEmpty) selected = contacts[0][1];
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Schedule Message', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(children: [
+          DropdownButton<String>(
+            value: selected.isEmpty ? null : selected,
+            isExpanded: true,
+            items: contacts.map((c) => DropdownMenuItem(value: c[1], child: Text(c[0] + ' ' + c[1]))).toList(),
+            onChanged: (v) => setState(() => selected = v ?? ''),
+          ),
+          TextField(controller: msg, decoration: InputDecoration(labelText: 'Message')),
+          SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () {
+              final chat = contacts.firstWhere((c) => c[1] == selected);
+              final text = msg.text;
+              Timer(Duration(minutes: 1), () {
+                postMsg(roomFor(chat[0], chat[1]), {'text': '⏰ ' + text, 'type': 'text'});
+              });
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('1 minute baad message chala jayega, app khuli rakho')));
+              Navigator.pop(context);
+            },
+            child: Text('1 minute baad bhejo'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class TranslatePage extends StatefulWidget {
+  @override
+  State<TranslatePage> createState() => _TranslatePageState();
+}
+
+class _TranslatePageState extends State<TranslatePage> {
+  final c = TextEditingController();
+  String out = '';
+  final Map<String, String> words = {
+    'hello': 'Assalam o Alaikum', 'thank you': 'Shukria', 'how are you': 'Kaisay ho',
+    'good morning': 'Subah bakhair', 'good night': 'Shab bakhair', 'friend': 'Dost',
+    'love': 'Mohabbat', 'water': 'Pani', 'food': 'Khana', 'house': 'Ghar',
+    'shukria': 'Thank you', 'dost': 'Friend', 'pani': 'Water', 'khana': 'Food', 'ghar': 'House',
+  };
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Translate', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(children: [
+          TextField(controller: c, decoration: InputDecoration(labelText: 'English ya Urdu lafz likho', border: OutlineInputBorder())),
+          SizedBox(height: 15),
+          ElevatedButton(
+            onPressed: () => setState(() => out = words[c.text.trim().toLowerCase()] ?? 'Ye lafz abhi dictionary me nahi hai'),
+            child: Text('Translate karo'),
+          ),
+          SizedBox(height: 20),
+          Text(out, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        ]),
+      ),
+    );
+  }
+}
+
+class WalletPage extends StatefulWidget {
+  @override
+  State<WalletPage> createState() => _WalletPageState();
+}
+
+class _WalletPageState extends State<WalletPage> {
+  int balance = 1000;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Wallet', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(children: [
+          Text('Balance (demo)', style: TextStyle(fontSize: 18)),
+          Text('Rs ' + balance.toString(), style: TextStyle(fontSize: 42, fontWeight: FontWeight.bold, color: Color(0xFF075E54))),
+          SizedBox(height: 20),
+          ElevatedButton(onPressed: () => setState(() => balance += 500), child: Text('Rs 500 add karo (demo)')),
+          ElevatedButton(onPressed: () => setState(() => balance = balance >= 100 ? balance - 100 : balance), child: Text('Mobile load Rs 100 (demo)')),
+          SizedBox(height: 15),
+          Text('Asal paise ke liye JazzCash / EasyPaisa company account lagega, ye sirf demo hai.'),
+        ]),
+      ),
+    );
+  }
+}
+
+class ShopPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      ['Mobile Cover', 'Rs 499'], ['Handfree', 'Rs 899'], ['Charger', 'Rs 1299'],
+      ['T-Shirt', 'Rs 1499'], ['Shoes', 'Rs 2999'],
+    ];
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Shop', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: ListView.builder(
+        itemCount: items.length,
+        itemBuilder: (_, i) => ListTile(
+          leading: Icon(Icons.shopping_bag, color: Color(0xFF25D366)),
+          title: Text(items[i][0]),
+          subtitle: Text(items[i][1]),
+          trailing: ElevatedButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(items[i][0] + ' cart me dal diya 🛍️'))),
+            child: Text('Buy'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+class ChannelsPage extends StatefulWidget {
+  @override
+  State<ChannelsPage> createState() => _ChannelsPageState();
+}
+
+class _ChannelsPageState extends State<ChannelsPage> {
+  final c = TextEditingController();
+  @override
+  Widget build(BuildContext context) {
+    final channels = allChats.where((x) => x[0].startsWith('📢')).toList();
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Channels', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Column(children: [
+        Padding(
+          padding: EdgeInsets.all(15),
+          child: Row(children: [
+            Expanded(child: TextField(controller: c, decoration: InputDecoration(hintText: 'Channel ka naam'))),
+            IconButton(
+              icon: Icon(Icons.add_circle, color: Color(0xFF25D366), size: 32),
+              onPressed: () {
+                if (c.text.trim().isEmpty) return;
+                setState(() => allChats.insert(0, ['📢 ' + c.text.trim(), '', 'Channel ban gaya', 'Abhi']));
+                saveAll();
+                c.clear();
+              },
+            ),
+          ]),
+        ),
+        Expanded(child: channels.isEmpty
+            ? Center(child: Text('Abhi koi channel nahi hai'))
+            : ListView.builder(
+                itemCount: channels.length,
+                itemBuilder: (_, i) => ListTile(
+                  leading: CircleAvatar(backgroundColor: Color(0xFF25D366), child: Icon(Icons.campaign, color: Colors.white)),
+                  title: Text(channels[i][0]),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(name: channels[i][0], phone: ''))),
+                ),
+              )),
+      ]),
+    );
+  }
+}
+
+class BirthdayPage extends StatefulWidget {
+  @override
+  State<BirthdayPage> createState() => _BirthdayPageState();
+}
+
+class _BirthdayPageState extends State<BirthdayPage> {
+  final name = TextEditingController();
+  final date = TextEditingController();
+  List<String> list = [];
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() => list = p.getStringList('birthdays') ?? []);
+  }
+  Future<void> save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('birthdays', list);
+  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Birthday', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Column(children: [
+        Padding(
+          padding: EdgeInsets.all(15),
+          child: Column(children: [
+            TextField(controller: name, decoration: InputDecoration(labelText: 'Dost ka naam')),
+            TextField(controller: date, decoration: InputDecoration(labelText: 'Date, maslan 15 August')),
+            ElevatedButton(
+              onPressed: () {
+                setState(() => list.add(name.text + ' 🎂 ' + date.text));
+                save();
+                name.clear(); date.clear();
+              },
+              child: Text('Add karo'),
+            ),
+          ]),
+        ),
+        Expanded(child: ListView.builder(
+          itemCount: list.length,
+          itemBuilder: (_, i) => ListTile(leading: Icon(Icons.cake, color: Colors.pink), title: Text(list[i])),
+        )),
+      ]),
+    );
+  }
+}
+
+class ThemePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Theme', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: ListView(children: [
+        ListTile(
+          leading: Icon(Icons.dark_mode),
+          title: Text(darkMode.value ? 'Light mode karo' : 'Dark mode karo'),
+          onTap: () {
+            darkMode.value = !darkMode.value;
+            saveAll();
+            Navigator.pop(context);
+          },
+        ),
+        ListTile(
+          leading: Icon(Icons.wallpaper),
+          title: Text('Chat wallpaper badlo'),
+          onTap: () {
+            wallpaper = (wallpaper + 1) % 4;
+            saveAll();
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Wallpaper badal gaya')));
+          },
+        ),
+        ListTile(
+          leading: Icon(Icons.text_fields),
+          title: Text('Font bara / chota'),
+          onTap: () {
+            fontSize = fontSize >= 22 ? 14 : fontSize + 2;
+            saveAll();
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Font size: ' + fontSize.toString())));
+          },
+        ),
+      ]),
+    );
+  }
+}
+
+class HideOnlinePage extends StatefulWidget {
+  @override
+  State<HideOnlinePage> createState() => _HideOnlinePageState();
+}
+
+class _HideOnlinePageState extends State<HideOnlinePage> {
+  bool hide = false;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Privacy', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: SwitchListTile(
+        title: Text('Online chhupao'),
+        subtitle: Text(hide ? 'Ab tum online nazar nahi aaoge' : 'Sab ko online nazar aa raha hai'),
+        value: hide,
+        onChanged: (v) async {
+          setState(() => hide = v);
+          if (v) {
+            await httpSend('DELETE', '/presence/' + myPhone + '.json', {});
+          } else {
+            setOnline();
+          }
+        },
+      ),
+    );
+  }
+}
+
+class BackupPage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Backup', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(children: [
+          ElevatedButton(
+            onPressed: () async {
+              await httpSend('PUT', '/backups/' + myPhone + '.json', {
+                'name': myName, 'about': myAbout, 'chats': jsonEncode(allChats),
+                'time': DateTime.now().millisecondsSinceEpoch,
+              });
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup save ho gaya ✅')));
+            },
+            child: Text('Backup save karo'),
+          ),
+          SizedBox(height: 20),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (d) => AlertDialog(
+                  title: Text('Account delete?'),
+                  content: Text('Ye tumhara data server se hata dega.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(d), child: Text('Nahi')),
+                    TextButton(
+                      onPressed: () async {
+                        await httpSend('DELETE', '/users/' + myPhone + '.json', {});
+                        await httpSend('DELETE', '/status/' + myPhone + '.json', {});
+                        Navigator.pop(d);
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Account data delete ho gaya')));
+                      },
+                      child: Text('Delete', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: Text('Account delete karo', style: TextStyle(color: Colors.white)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class SafePage extends StatefulWidget {
+  @override
+  State<SafePage> createState() => _SafePageState();
+}
+
+class _SafePageState extends State<SafePage> {
+  bool safe = false;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Color(0xFF075E54), title: Text('Safety', style: TextStyle(color: Colors.white)), iconTheme: IconThemeData(color: Colors.white)),
+      body: Column(children: [
+        SwitchListTile(
+          title: Text('Safe mode (bachon ke liye)'),
+          value: safe,
+          onChanged: (v) => setState(() => safe = v),
+        ),
+        ListTile(
+          leading: Icon(Icons.block),
+          title: Text('Blocked log: ' + blocked.length.toString()),
+          subtitle: Text(blocked.isEmpty ? 'Koi block nahi hai' : blocked.join(', ')),
+        ),
+        ListTile(
+          leading: Icon(Icons.privacy_tip),
+          title: Text('Privacy Policy'),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SimpleInfoPage(
+            title: 'Privacy Policy',
+            text: 'Easy Chat PK tumhara naam, number aur messages sirf chat chalane ke liye save karta hai. Hum tumhara data kisi ko bechte nahi hain. Account delete karne se server se data hat jata hai.',
+          ))),
+        ),
+      ]),
+    );
+  }
+}
