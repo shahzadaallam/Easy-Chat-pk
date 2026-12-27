@@ -10,7 +10,7 @@ import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:path_provider/path_provider.dart';
-
+import 'package:qr_flutter/qr_flutter.dart';
 String myName = 'Mera Naam';
 String myPhone = '03404315758';
 String myAbout = 'Hey there! I am using Easy Chat PK';
@@ -457,6 +457,13 @@ class _HomePageState extends State<HomePage> {
           shrinkWrap: true,
           children: [
             ListTile(
+              leading: Icon(Icons.apps),
+              title: Text('Sab Features (50 wale)'),
+              onTap: () {
+                Navigator.pop(d);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => MegaPage()));
+              },
+            ),
               leading: Icon(Icons.people),
               title: Text('Sab users dekho / dost search karo'),
               onTap: () {
