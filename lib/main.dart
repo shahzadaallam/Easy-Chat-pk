@@ -567,7 +567,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Color(0xFF075E54),
           title: Text('Easy Chat PK', style: TextStyle(color: Colors.white)),
           actions: [
-            IconButton(icon: Icon(Icons.star, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Mega2Page()))),
+            IconButton(icon: Icon(Icons.star, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(
               icon: Icon(Icons.people, color: Colors.white),
               onPressed: () => Navigator.push(
