@@ -28,7 +28,7 @@ class _Mega2PageState extends State<Mega2Page> {
             },
             child: const Text('Save'),
           ),
-        ),
+        ],
       ),
     );
   }
