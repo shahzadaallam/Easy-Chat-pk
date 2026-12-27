@@ -464,6 +464,7 @@ class _HomePageState extends State<HomePage> {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => MegaPage()));
               },
             ),
+            ListTile(
               leading: Icon(Icons.people),
               title: Text('Sab users dekho / dost search karo'),
               onTap: () {
