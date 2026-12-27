@@ -11,6 +11,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'mega2_page.dart';
 String myName = 'Mera Naam';
 String myPhone = '03404315758';
 String myAbout = 'Hey there! I am using Easy Chat PK';
