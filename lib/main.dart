@@ -829,4 +829,1114 @@ class _ChatsTabState extends State<ChatsTab> {
               setState(() =>
                   pinned.contains(id) ? pinned.remove(id) : pinned.add(id));
             }),
-            item(Icons.volume_off, muted.contains(id) ? 'Unmute
+            item(Icons.volume_off, muted.contains(id) ? 'Unmute' : 'Mute karo',
+                () {
+              setState(() =>
+                  muted.contains(id) ? muted.remove(id) : muted.add(id));
+            }),
+            item(Icons.archive,
+                archived.contains(id) ? 'Unarchive' : 'Archive karo', () {
+              setState(() => archived.contains(id)
+                  ? archived.remove(id)
+                  : archived.add(id));
+            }),
+            item(Icons.block, blocked.contains(id) ? 'Unblock' : 'Block karo',
+                () {
+              setState(() =>
+                  blocked.contains(id) ? blocked.remove(id) : blocked.add(id));
+            }),
+            item(Icons.delete, 'Chat delete', () {
+              setState(() => allChats.remove(chat));
+            }),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var chats = allChats.where((c) {
+      final id = c[0] + c[1];
+      final inArchive = archived.contains(id);
+      return (showArchived ? inArchive : !inArchive) &&
+          (c[0].toLowerCase().contains(search.toLowerCase()) ||
+              c[1].contains(search));
+    }).toList();
+    chats.sort((a, b) {
+      final pa = pinned.contains(a[0] + a[1]) ? 0 : 1;
+      final pb = pinned.contains(b[0] + b[1]) ? 0 : 1;
+      return pa.compareTo(pb);
+    });
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.all(10),
+          child: TextField(
+            onChanged: (v) => setState(() => search = v),
+            decoration: InputDecoration(
+              hintText: 'Search karo...',
+              prefixIcon: Icon(Icons.search),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(25)),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: Icon(Icons.archive),
+          title: Text(showArchived ? 'Archived band karo' : 'Archived chats'),
+          onTap: () => setState(() => showArchived = !showArchived),
+        ),
+        Expanded(
+          child: chats.isEmpty
+              ? Center(child: Text('Koi chat nahi hai'))
+              : ListView.builder(
+                  itemCount: chats.length,
+                  itemBuilder: (context, i) {
+                    final id = chats[i][0] + chats[i][1];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Color(0xFF25D366),
+                        child: Text(chats[i][0][0].toUpperCase(),
+                            style: TextStyle(color: Colors.white)),
+                      ),
+                      title: Text(
+                        chats[i][0] + (pinned.contains(id) ? ' 📌' : ''),
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text((muted.contains(id) ? '🔕 ' : '') +
+                          (chats[i][1].isEmpty
+                              ? chats[i][2]
+                              : chats[i][1] + ' • ' + chats[i][2])),
+                      trailing:
+                          Text(chats[i][3], style: TextStyle(color: Colors.green)),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChatScreen(
+                                name: chats[i][0], phone: chats[i][1]),
+                          ),
+                        );
+                        setState(() {});
+                      },
+                      onLongPress: () => chatMenu(chats[i]),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class StatusTab extends StatefulWidget {
+  @override
+  State<StatusTab> createState() => _StatusTabState();
+}
+
+class _StatusTabState extends State<StatusTab> {
+  List<List<String>> statuses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadStatuses();
+  }
+
+  Future<void> loadStatuses() async {
+    try {
+      final body = await httpGet('/status.json');
+      if (body == 'null') return;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final list = <List<String>>[];
+      final now = DateTime.now().millisecondsSinceEpoch;
+      data.forEach((phone, v) {
+        final t = v['time'] ?? 0;
+        if (now - t > 24 * 60 * 60 * 1000) {
+          httpSend('DELETE', '/status/' + phone + '.json', {});
+          return;
+        }
+        if (phone != myPhone) {
+          list.add([v['name'] ?? phone, v['text'] ?? '', phone, v['photo'] ?? '']);
+        }
+      });
+      if (mounted) setState(() => statuses = list);
+    } catch (e) {}
+  }
+
+  Future<void> postStatus(String text, String photo) async {
+    myStatus = text;
+    saveAll();
+    await httpSend('PUT', '/status/' + myPhone + '.json', {
+      'name': myName,
+      'text': text,
+      'photo': photo,
+      'time': DateTime.now().millisecondsSinceEpoch,
+    });
+    setState(() {});
+  }
+
+  void addStatus() {
+    final c = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (d) {
+        return AlertDialog(
+          title: Text('Status lagao'),
+          content: TextField(
+              controller: c,
+              decoration: InputDecoration(hintText: 'Aaj ka din acha hai')),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(d);
+                final photo = await pickPhotoBase64();
+                if (photo.isNotEmpty) postStatus(c.text, photo);
+              },
+              child: Text('Photo status'),
+            ),
+            TextButton(
+              onPressed: () {
+                postStatus(c.text, '');
+                Navigator.pop(d);
+              },
+              child: Text('Text status'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: loadStatuses,
+      child: ListView(
+        children: [
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Color(0xFF25D366),
+              backgroundImage:
+                  myPhoto.isEmpty ? null : MemoryImage(base64Decode(myPhoto)),
+              child: myPhoto.isEmpty
+                  ? Icon(Icons.add, color: Colors.white)
+                  : null,
+            ),
+            title: Text(myName, style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(myStatus),
+            onTap: addStatus,
+          ),
+          Divider(),
+          for (final s in statuses)
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Colors.teal,
+                child: Text(s[0][0].toUpperCase(),
+                    style: TextStyle(color: Colors.white)),
+              ),
+              title: Text(s[0]),
+              subtitle: Text(s[1]),
+              onTap: () async {
+                await httpSend('PUT',
+                    '/status/' + s[2] + '/viewers/' + myPhone + '.json', myName);
+                showDialog(
+                  context: context,
+                  builder: (d) {
+                    return AlertDialog(
+                      title: Text(s[0]),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (s[3].isNotEmpty)
+                            Image.memory(base64Decode(s[3])),
+                          Text(s[1]),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(d),
+                            child: Text('Band karo')),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class CallsTab extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: allChats.length,
+      itemBuilder: (context, i) {
+        return ListTile(
+          leading: CircleAvatar(
+            backgroundColor: Colors.teal,
+            child: Text(allChats[i][0][0].toUpperCase(),
+                style: TextStyle(color: Colors.white)),
+          ),
+          title: Text(allChats[i][0]),
+          subtitle:
+              Text(allChats[i][1].isEmpty ? 'Number nahi hai' : allChats[i][1]),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(Icons.videocam, color: Color(0xFF075E54)),
+                onPressed: () {
+                  launchUrl(Uri.parse('https://meet.google.com/new'),
+                      mode: LaunchMode.externalApplication);
+                },
+              ),
+              IconButton(
+                icon: Icon(Icons.call, color: Color(0xFF075E54)),
+                onPressed: () {
+                  if (allChats[i][1].isNotEmpty) {
+                    launchUrl(Uri.parse('tel:' + allChats[i][1]));
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class Msg {
+  final String key;
+  final String text;
+  final String type;
+  final String sender;
+  final String senderPhone;
+  final String reply;
+  final String reaction;
+  final int time;
+  final bool seen;
+  final bool disappear;
+  final bool edited;
+  Msg(this.key, this.text, this.type, this.sender, this.senderPhone,
+      this.reply, this.reaction, this.time, this.seen, this.disappear,
+      this.edited);
+}
+
+class ChatScreen extends StatefulWidget {
+  final String name;
+  final String phone;
+  ChatScreen({required this.name, required this.phone});
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  List<Msg> messages = [];
+  final TextEditingController controller = TextEditingController();
+  bool showEmoji = false;
+  bool otherTyping = false;
+  bool disappearMode = false;
+  bool recording = false;
+  String presenceText = 'online';
+  String replyTo = '';
+  String chatSearch = '';
+  int lastCount = -1;
+  Timer? timer;
+  final recorder = AudioRecorder();
+  final player = AudioPlayer();
+
+  final List<String> emojis = [
+    '😀', '😂', '😍', '😎', '😢', '😡',
+    '👍', '👎', '❤️', '🔥', '🎉', '🙏',
+    '😴', '🤔', '👏', '💯', '😅', '🥰',
+  ];
+  final List<Color> walls = [
+    Color(0xFFECE5DD),
+    Color(0xFFD9FDD3),
+    Color(0xFFDCEEFF),
+    Color(0xFFFFE3EC),
+  ];
+
+  String room() => roomFor(widget.name, widget.phone);
+  bool get isBlocked => blocked.contains(widget.name + widget.phone);
+  bool get isGroup => widget.phone.isEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    loadAllChat();
+    timer = Timer.periodic(Duration(seconds: 2), (_) => loadAllChat());
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    recorder.dispose();
+    player.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadAllChat() async {
+    await loadMessages();
+    await loadTyping();
+    await loadPresence();
+  }
+
+  Future<void> loadMessages() async {
+    try {
+      final body = await httpGet('/chats/' + room() + '.json');
+      if (body == 'null' || body.isEmpty) return;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final list = <Msg>[];
+      final now = DateTime.now().millisecondsSinceEpoch;
+      data.forEach((key, v) {
+        final m = Msg(
+          key,
+          v['text'] ?? '',
+          v['type'] ?? 'text',
+          v['sender'] ?? '',
+          v['senderPhone'] ?? '',
+          v['reply'] ?? '',
+          v['reaction'] ?? '',
+          v['time'] ?? 0,
+          v['seen'] ?? false,
+          v['disappear'] ?? false,
+          v['edited'] ?? false,
+        );
+        if (m.disappear && now - m.time > 60000) {
+          httpSend('DELETE', '/chats/' + room() + '/' + key + '.json', {});
+          return;
+        }
+        list.add(m);
+        if (m.senderPhone != myPhone && !m.seen) {
+          httpSend(
+              'PUT', '/chats/' + room() + '/' + key + '/seen.json', true);
+        }
+      });
+      list.sort((a, b) => a.time.compareTo(b.time));
+      lastCount = list.length;
+      if (list.isNotEmpty) {
+        for (final chat in allChats) {
+          if (chat[0] == widget.name && chat[1] == widget.phone) {
+            chat[2] =
+                list.last.type == 'text' ? list.last.text : '[' + list.last.type + ']';
+            chat[3] = TimeOfDay.fromDateTime(
+                    DateTime.fromMillisecondsSinceEpoch(list.last.time))
+                .format(context);
+          }
+        }
+        saveAll();
+      }
+      if (mounted) setState(() => messages = list);
+    } catch (e) {}
+  }
+
+  Future<void> loadTyping() async {
+    try {
+      final body = await httpGet('/typing/' + room() + '.json');
+      if (body == 'null') return;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      bool typing = false;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      data.forEach((key, v) {
+        if (key != myPhone && now - (v['time'] ?? 0) < 4000) typing = true;
+      });
+      if (mounted) setState(() => otherTyping = typing);
+    } catch (e) {}
+  }
+
+  Future<void> loadPresence() async {
+    if (widget.phone.isEmpty) {
+      if (mounted) setState(() => presenceText = 'group');
+      return;
+    }
+    try {
+      final body = await httpGet('/presence/' + widget.phone + '.json');
+      if (body == 'null') {
+        if (mounted) setState(() => presenceText = 'last seen recently');
+        return;
+      }
+      final data = jsonDecode(body);
+      final last = data['time'] ?? 0;
+      final diff = DateTime.now().millisecondsSinceEpoch - last;
+      final text = diff < 20000
+          ? 'online'
+          : 'last seen ' +
+              TimeOfDay.fromDateTime(
+                      DateTime.fromMillisecondsSinceEpoch(last))
+                  .format(context);
+      if (mounted) setState(() => presenceText = text);
+    } catch (e) {}
+  }
+
+  void sendTyping() {
+    httpSend('PUT', '/typing/' + room() + '/' + myPhone + '.json', {
+      'name': myName,
+      'time': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> sendData(Map<String, dynamic> data) async {
+    if (isBlocked) return;
+    data['reply'] = replyTo;
+    data['disappear'] = disappearMode;
+    replyTo = '';
+    await postMsg(room(), data);
+    loadMessages();
+  }
+
+  Future<void> send() async {
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+    controller.clear();
+    setState(() => showEmoji = false);
+    await sendData({'text': text, 'type': 'text'});
+  }
+
+  Future<void> toggleVoice() async {
+    try {
+      if (!recording) {
+        if (await recorder.hasPermission()) {
+          final dir = await getTemporaryDirectory();
+          final path = dir.path +
+              '/voice_' +
+              DateTime.now().millisecondsSinceEpoch.toString() +
+              '.m4a';
+          await recorder.start(RecordConfig(), path: path);
+          setState(() => recording = true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('🎤 Recording... band karne ke liye mic phir dabao')),
+          );
+        }
+      } else {
+        final path = await recorder.stop();
+        setState(() => recording = false);
+        if (path != null) {
+          final bytes = await File(path).readAsBytes();
+          if (bytes.length > 700000) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Voice bohat lambi hai, choti bhejo')),
+            );
+            return;
+          }
+          await sendData({'text': base64Encode(bytes), 'type': 'voice'});
+        }
+      }
+    } catch (e) {
+      setState(() => recording = false);
+    }
+  }
+
+  Future<void> playVoice(Msg m) async {
+    try {
+      await player.stop();
+      await player.play(BytesSource(base64Decode(m.text)));
+    } catch (e) {}
+  }
+
+  void callLink(bool video, bool share) async {
+    final code = room().replaceAll('_', '') +
+        DateTime.now().millisecondsSinceEpoch.toString().substring(8);
+    final link = 'https://meet.jit.si/easychatpk' + code;
+    final label = share
+        ? '🖥️ Screen share call: '
+        : (video ? '📹 Video call: ' : '📞 Voice call: ');
+    await sendData({'text': label + link, 'type': 'text'});
+    launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+  }
+
+  void attachMenu() {
+    showModalBottomSheet(
+      context: context,
+      builder: (d) {
+        Widget item(IconData icon, String title, VoidCallback fn) {
+          return ListTile(
+            leading: Icon(icon, color: Color(0xFF075E54)),
+            title: Text(title),
+            onTap: () {
+              Navigator.pop(d);
+              fn();
+            },
+          );
+        }
+
+        return ListView(
+          shrinkWrap: true,
+          children: [
+            item(Icons.photo, 'Photo bhejo', () async {
+              final photo = await pickPhotoBase64();
+              if (photo.isNotEmpty) sendData({'text': photo, 'type': 'image'});
+            }),
+            item(Icons.mic, recording ? 'Voice band karke bhejo' : 'Voice recording karo',
+                toggleVoice),
+            item(Icons.emoji_emotions, 'Sticker bhejo 😂', () {
+              sendData({'text': '😂', 'type': 'sticker'});
+            }),
+            item(Icons.gif, 'GIF bhejo', () {
+              sendData({
+                'text':
+                    'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif',
+                'type': 'gif',
+              });
+            }),
+            item(Icons.location_on, 'Location bhejo', () {
+              sendData({
+                'text': '📍 Meri location: https://maps.google.com/?q=Faisalabad',
+                'type': 'text',
+              });
+            }),
+            item(Icons.contact_phone, 'Apna contact bhejo', () {
+              sendData(
+                  {'text': '👤 ' + myName + '\n📞 ' + myPhone, 'type': 'text'});
+            }),
+            item(Icons.description, 'Document bhejo', () {
+              sendData({'text': '📄 Document.pdf', 'type': 'text'});
+            }),
+            item(Icons.screen_share, 'Screen share call', () {
+              callLink(true, true);
+            }),
+          ],
+        );
+      },
+    );
+  }
+
+  void msgMenu(Msg m) {
+    showModalBottomSheet(
+      context: context,
+      builder: (d) {
+        Widget item(IconData icon, String title, VoidCallback fn) {
+          return ListTile(
+            leading: Icon(icon),
+            title: Text(title),
+            onTap: () {
+              Navigator.pop(d);
+              fn();
+            },
+          );
+        }
+
+        return ListView(
+          shrinkWrap: true,
+          children: [
+            item(Icons.reply, 'Reply karo', () {
+              setState(() =>
+                  replyTo = m.type == 'text' ? m.text : '[' + m.type + ']');
+            }),
+            item(Icons.favorite, 'Reaction ❤️', () async {
+              await httpSend('PUT',
+                  '/chats/' + room() + '/' + m.key + '/reaction.json', '❤️');
+              loadMessages();
+            }),
+            item(Icons.star, starred.contains(m.key) ? 'Unstar' : 'Star karo',
+                () {
+              setState(() => starred.contains(m.key)
+                  ? starred.remove(m.key)
+                  : starred.add(m.key));
+              saveAll();
+            }),
+            item(Icons.forward, 'Forward karo', () {
+              showDialog(
+                context: context,
+                builder: (dd) {
+                  return AlertDialog(
+                    title: Text('Kis ko bhejen?'),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final chat in allChats)
+                          ListTile(
+                            title: Text(chat[0]),
+                            onTap: () async {
+                              Navigator.pop(dd);
+                              await postMsg(roomFor(chat[0], chat[1]),
+                                  {'text': m.text, 'type': m.type});
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            }),
+            if (m.senderPhone == myPhone && m.type == 'text')
+              item(Icons.edit, 'Message edit karo', () {
+                final c = TextEditingController(text: m.text);
+                showDialog(
+                  context: context,
+                  builder: (dd) {
+                    return AlertDialog(
+                      title: Text('Edit karo'),
+                      content: TextField(controller: c),
+                      actions: [
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(dd);
+                            await httpSend(
+                                'PUT',
+                                '/chats/' + room() + '/' + m.key + '/text.json',
+                                c.text);
+                            await httpSend(
+                                'PUT',
+                                '/chats/' +
+                                    room() +
+                                    '/' +
+                                    m.key +
+                                    '/edited.json',
+                                true);
+                            loadMessages();
+                          },
+                          child: Text('Save'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              }),
+            if (m.senderPhone == myPhone)
+              item(Icons.delete, 'Delete for everyone', () async {
+                await httpSend(
+                    'DELETE', '/chats/' + room() + '/' + m.key + '.json', {});
+                loadMessages();
+              }),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> groupMembers() async {
+    String admin = '';
+    Map<String, dynamic> members = {};
+    try {
+      final body = await httpGet('/groups/' + room() + '.json');
+      if (body != 'null') {
+        final data = jsonDecode(body);
+        admin = data['adminName'] ?? '';
+        members = Map<String, dynamic>.from(data['members'] ?? {});
+      }
+    } catch (e) {}
+    showDialog(
+      context: context,
+      builder: (d) {
+        return AlertDialog(
+          title: Text('Group Members'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('👑 Admin: ' + (admin.isEmpty ? myName : admin)),
+              SizedBox(height: 10),
+              if (members.isEmpty) Text(myName + ' (tum)'),
+              for (final e in members.entries)
+                Row(
+                  children: [
+                    Expanded(child: Text(e.value.toString() + ' • ' + e.key)),
+                    if (e.key != myPhone)
+                      IconButton(
+                        icon: Icon(Icons.person_remove, size: 20),
+                        onPressed: () async {
+                          await httpSend(
+                              'DELETE',
+                              '/groups/' +
+                                  room() +
+                                  '/members/' +
+                                  e.key +
+                                  '.json',
+                              {});
+                          Navigator.pop(d);
+                        },
+                      ),
+                  ],
+                ),
+              Divider(),
+              Text('Add karne ke liye dabao:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              for (final chat in allChats.where((c) => c[1].isNotEmpty))
+                ListTile(
+                  dense: true,
+                  title: Text(chat[0]),
+                  subtitle: Text(chat[1]),
+                  trailing: Icon(Icons.person_add),
+                  onTap: () async {
+                    await httpSend(
+                        'PUT',
+                        '/groups/' + room() + '/members/' + chat[1] + '.json',
+                        chat[0]);
+                    Navigator.pop(d);
+                  },
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: Text('Band karo')),
+          ],
+        );
+      },
+    );
+  }
+
+  void chatOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (d) {
+        return ListView(
+          shrinkWrap: true,
+          children: [
+            if (isGroup)
+              ListTile(
+                leading: Icon(Icons.group),
+                title: Text('Group members / admin'),
+                onTap: () {
+                  Navigator.pop(d);
+                  groupMembers();
+                },
+              ),
+            ListTile(
+              leading: Icon(Icons.search),
+              title: Text('Chat me search karo'),
+              onTap: () {
+                Navigator.pop(d);
+                final c = TextEditingController();
+                showDialog(
+                  context: context,
+                  builder: (dd) {
+                    return AlertDialog(
+                      title: Text('Message dhundo'),
+                      content: TextField(controller: c),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            setState(() => chatSearch = c.text.trim());
+                            Navigator.pop(dd);
+                          },
+                          child: Text('Search'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() => chatSearch = '');
+                            Navigator.pop(dd);
+                          },
+                          child: Text('Sab dikhao'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.timer),
+              title: Text(disappearMode
+                  ? 'Disappearing band karo'
+                  : 'Disappearing message on (1 minute)'),
+              onTap: () {
+                setState(() => disappearMode = !disappearMode);
+                Navigator.pop(d);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.backup),
+              title: Text('Chat backup dekho'),
+              onTap: () {
+                Navigator.pop(d);
+                final text = messages
+                    .map((m) =>
+                        m.sender +
+                        ': ' +
+                        (m.type == 'text' ? m.text : '[' + m.type + ']'))
+                    .join('\n');
+                showDialog(
+                  context: context,
+                  builder: (dd) {
+                    return AlertDialog(
+                      title: Text('Chat Backup'),
+                      content: SingleChildScrollView(child: SelectableText(text)),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(dd),
+                            child: Text('Band karo')),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.block),
+              title: Text(isBlocked ? 'Unblock karo' : 'Block karo'),
+              onTap: () {
+                setState(() {
+                  final id = widget.name + widget.phone;
+                  blocked.contains(id) ? blocked.remove(id) : blocked.add(id);
+                });
+                saveAll();
+                Navigator.pop(d);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.report),
+              title: Text('Report karo'),
+              onTap: () async {
+                Navigator.pop(d);
+                await httpSend('POST', '/reports.json', {
+                  'by': myPhone,
+                  'against': widget.phone,
+                  'time': DateTime.now().millisecondsSinceEpoch,
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Report bhej di gayi')),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget msgContent(Msg m) {
+    if (m.type == 'image') {
+      try {
+        return Image.memory(base64Decode(m.text), width: 220);
+      } catch (e) {
+        return Text('Photo');
+      }
+    }
+    if (m.type == 'gif') return Image.network(m.text, width: 220);
+    if (m.type == 'sticker')
+      return Text(m.text, style: TextStyle(fontSize: 70));
+    if (m.type == 'voice') {
+      return InkWell(
+        onTap: () => playVoice(m),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.play_circle_fill, color: Color(0xFF075E54), size: 36),
+            Text(' 🎤 Voice message'),
+          ],
+        ),
+      );
+    }
+    return Text(m.text, style: TextStyle(fontSize: fontSize));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shown = chatSearch.isEmpty
+        ? messages
+        : messages
+            .where((m) =>
+                m.type == 'text' &&
+                m.text.toLowerCase().contains(chatSearch.toLowerCase()))
+            .toList();
+    return Scaffold(
+      backgroundColor: isDark ? null : walls[wallpaper],
+      appBar: AppBar(
+        backgroundColor: Color(0xFF075E54),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.name, style: TextStyle(color: Colors.white)),
+            Text(
+              otherTyping ? 'typing...' : presenceText,
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.videocam, color: Colors.white),
+            onPressed: () => callLink(true, false),
+          ),
+          IconButton(
+            icon: Icon(Icons.call, color: Colors.white),
+            onPressed: () => callLink(false, false),
+          ),
+          IconButton(
+            icon: Icon(Icons.more_vert, color: Colors.white),
+            onPressed: chatOptions,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (chatSearch.isNotEmpty)
+            Container(
+              padding: EdgeInsets.all(8),
+              color: Colors.amber[100],
+              child: Row(
+                children: [
+                  Expanded(child: Text('Search: ' + chatSearch)),
+                  IconButton(
+                    icon: Icon(Icons.close),
+                    onPressed: () => setState(() => chatSearch = ''),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: shown.isEmpty
+                ? Center(child: Text('Pehla message bhejo'))
+                : ListView.builder(
+                    padding: EdgeInsets.all(12),
+                    itemCount: shown.length,
+                    itemBuilder: (context, i) {
+                      final m = shown[i];
+                      final isMe = m.senderPhone == myPhone;
+                      final timeText = TimeOfDay.fromDateTime(
+                              DateTime.fromMillisecondsSinceEpoch(m.time))
+                          .format(context);
+                      return Align(
+                        alignment:
+                            isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: GestureDetector(
+                          onLongPress: () => msgMenu(m),
+                          child: Container(
+                            margin: EdgeInsets.symmetric(vertical: 4),
+                            padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isMe
+                                  ? (isDark
+                                      ? Color(0xFF005C4B)
+                                      : Color(0xFFDCF8C6))
+                                  : (isDark
+                                      ? Color(0xFF202C33)
+                                      : Colors.white),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (!isMe)
+                                  Text(
+                                    m.sender,
+                                    style: TextStyle(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                if (m.reply.isNotEmpty)
+                                  Container(
+                                    padding: EdgeInsets.all(6),
+                                    color: Colors.black12,
+                                    child: Text('↩️ ' + m.reply,
+                                        style: TextStyle(fontSize: 12)),
+                                  ),
+                                msgContent(m),
+                                Text(
+                                  (starred.contains(m.key) ? '⭐ ' : '') +
+                                      (m.reaction.isEmpty
+                                          ? ''
+                                          : m.reaction + ' ') +
+                                      (m.edited ? 'edited ' : '') +
+                                      (isMe ? timeText + ' ✓✓' : timeText),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: isMe && m.seen
+                                        ? Colors.lightBlue
+                                        : Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          if (replyTo.isNotEmpty)
+            Container(
+              padding: EdgeInsets.all(8),
+              color: Colors.black12,
+              child: Row(
+                children: [
+                  Expanded(child: Text('Reply: ' + replyTo)),
+                  IconButton(
+                    icon: Icon(Icons.close),
+                    onPressed: () => setState(() => replyTo = ''),
+                  ),
+                ],
+              ),
+            ),
+          if (isBlocked)
+            Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('Tum ne is ko block kiya hai 🚫'),
+            )
+          else
+            Padding(
+              padding: EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => setState(() => showEmoji = !showEmoji),
+                    icon: Icon(Icons.emoji_emotions,
+                        color: Color(0xFF25D366), size: 30),
+                  ),
+                  IconButton(
+                    onPressed: attachMenu,
+                    icon: Icon(Icons.attach_file, color: Color(0xFF25D366)),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      onChanged: (_) => sendTyping(),
+                      decoration: InputDecoration(
+                        hintText: recording
+                            ? 'Recording ho rahi hai...'
+                            : 'Message likho...',
+                        filled: true,
+                        fillColor: isDark ? Color(0xFF202C33) : Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: toggleVoice,
+                    icon: Icon(recording ? Icons.stop_circle : Icons.mic,
+                        color: recording ? Colors.red : Color(0xFF25D366)),
+                  ),
+                  IconButton(
+                    onPressed: send,
+                    icon: Icon(Icons.send, color: Color(0xFF25D366)),
+                  ),
+                ],
+              ),
+            ),
+          if (showEmoji)
+            Container(
+              height: 180,
+              color: isDark ? Color(0xFF202C33) : Colors.grey[200],
+              child: GridView.count(
+                crossAxisCount: 6,
+                children: emojis.map((e) {
+                  return InkWell(
+                    onTap: () {
+                      setState(() => controller.text = controller.text + e);
+                      sendTyping();
+                    },
+                    child: Center(
+                        child: Text(e, style: TextStyle(fontSize: 30))),
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
