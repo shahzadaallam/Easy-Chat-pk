@@ -7,109 +7,98 @@ class Mega2Page extends StatefulWidget {
 }
 
 class _Mega2PageState extends State<Mega2Page> {
-  bool dark = false, lock = false, ticks = true, online = true;
-  double fontSize = 16;
-  Color wall = Colors.teal;
-  final pinCtrl = TextEditingController();
-  String savedPin = '';
-  final blocked = <String>[];
-  final blockCtrl = TextEditingController();
+  bool dark = false;
+  String name = 'Mera Naam';
+  double font = 16;
+  Color wall = const Color(0xFFE0F2F1);
+  Color avatar = Colors.teal;
 
-  Widget tile(String t, IconData i, Widget trailing) => ListTile(
-        leading: Icon(i, color: Colors.teal),
-        title: Text(t),
-        trailing: trailing,
-      );
+  void editName() {
+    final c = TextEditingController(text: name);
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Profile Name'),
+        content: TextField(controller: c),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() => name = c.text);
+              Navigator.pop(context);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final textColor = dark ? Colors.white : Colors.black;
     return Scaffold(
-      backgroundColor: dark ? Colors.black : wall.withOpacity(0.15),
-      appBar: AppBar(title: const Text('Mega Features 2')),
-      body: ListView(children: [
-        tile('Dark Mode', Icons.dark_mode,
-            Switch(value: dark, onChanged: (v) => setState(() => dark = v))),
-        tile('Blue Ticks', Icons.done_all,
-            Switch(value: ticks, onChanged: (v) => setState(() => ticks = v))),
-        tile('Online / Last Seen', Icons.circle,
-            Switch(value: online, onChanged: (v) => setState(() => online = v))),
-        tile('App Lock PIN', Icons.lock,
-            Switch(value: lock, onChanged: (v) => setState(() => lock = v))),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: pinCtrl,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            decoration: const InputDecoration(
-                labelText: 'PIN likho aur Save dabao',
-                border: OutlineInputBorder()),
+      backgroundColor: dark ? Colors.black : wall,
+      appBar: AppBar(
+        title: const Text('Mega Features'),
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Center(
+            child: GestureDetector(
+              onTap: () => setState(() {
+                avatar = avatar == Colors.teal ? Colors.purple : Colors.teal;
+              }),
+              child: CircleAvatar(
+                radius: 40,
+                backgroundColor: avatar,
+                child: Text(
+                  name.isEmpty ? '?' : name[0].toUpperCase(),
+                  style: const TextStyle(fontSize: 32, color: Colors.white),
+                ),
+              ),
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ElevatedButton(
-            onPressed: () {
-              setState(() => savedPin = pinCtrl.text);
-              ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('PIN save ho gaya')));
-            },
-            child: const Text('PIN Save Karo'),
+          const SizedBox(height: 10),
+          Center(
+            child: Text(name, style: TextStyle(fontSize: font + 4, color: textColor)),
           ),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.text_fields, color: Colors.teal),
-          title: Text('Font Size', style: TextStyle(fontSize: fontSize)),
-          subtitle: Slider(
-              value: fontSize,
-              min: 12,
-              max: 26,
-              onChanged: (v) => setState(() => fontSize = v)),
-        ),
-        const ListTile(
-            leading: Icon(Icons.wallpaper, color: Colors.teal),
-            title: Text('Chat Wallpaper Rang')),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [Colors.teal, Colors.orange, Colors.purple, Colors.blue, Colors.pink]
-              .map((c) => GestureDetector(
+          Center(
+            child: TextButton(onPressed: editName, child: const Text('Name Change Karo')),
+          ),
+          SwitchListTile(
+            title: Text('Dark Mode', style: TextStyle(color: textColor, fontSize: font)),
+            value: dark,
+            onChanged: (v) => setState(() => dark = v),
+          ),
+          const SizedBox(height: 10),
+          Text('Chat Wallpaper', style: TextStyle(color: textColor, fontSize: font)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final c in [const Color(0xFFE0F2F1), const Color(0xFFFFF3E0), const Color(0xFFFCE4EC), const Color(0xFFE3F2FD)])
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: GestureDetector(
                     onTap: () => setState(() => wall = c),
                     child: CircleAvatar(backgroundColor: c, radius: 22),
-                  ))
-              .toList(),
-        ),
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: blockCtrl,
-            decoration: const InputDecoration(
-                labelText: 'Block karne wala naam',
-                border: OutlineInputBorder()),
+                  ),
+                ),
+            ],
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ElevatedButton(
-            onPressed: () {
-              if (blockCtrl.text.isNotEmpty) {
-                setState(() => blocked.add(blockCtrl.text));
-                blockCtrl.clear();
-              }
-            },
-            child: const Text('Block Karo'),
+          const SizedBox(height: 20),
+          Text('Font Size: ${font.toInt()}', style: TextStyle(color: textColor, fontSize: font)),
+          Slider(
+            value: font,
+            min: 12,
+            max: 24,
+            onChanged: (v) => setState(() => font = v),
           ),
-        ),
-        ...blocked.map((b) => ListTile(
-              leading: const Icon(Icons.block, color: Colors.red),
-              title: Text(b),
-              trailing: IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => setState(() => blocked.remove(b)),
-              ),
-            )),
-      ]),
+          Text('Ye preview hai bro 👋', style: TextStyle(color: textColor, fontSize: font)),
+        ],
+      ),
     );
   }
 }
