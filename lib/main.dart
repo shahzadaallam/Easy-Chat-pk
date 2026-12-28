@@ -575,7 +575,7 @@ class _HomePageState extends State<HomePage> {
               final c = TextEditingController();
               showDialog(context: context, builder: (d) => AlertDialog(
                 title: const Text('Google Search'),
-                content: TextField(controller: can, autofocus: true, decoration: const InputDecoration(hintText: 'Search here...')),
+                content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Search here...')),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
                   TextButton(onPressed: () async {
