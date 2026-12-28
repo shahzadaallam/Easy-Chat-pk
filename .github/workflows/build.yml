@@ -1,35 +1,17 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: build
+"on": [push]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-       - run: cp -r lib /tmp/lib_backup
-      - run: flutter create --overwrite --project-name easy_chat_pk --org com.easychatpk .
+      - run: cp -r lib /tmp/lib_backup
+      - run: flutter create --org com.example --project-name easy_chat_pk --overwrite .
       - run: cp -r /tmp/lib_backup/. lib/
-      - run: flutter pub add image_picker shared_preferences url_launcher record audioplayers local_auth path_provider qr_flutter
-      - run: sed -i 's/android:label="[^"]*"/android:label="Easy Chat PK"/' android/app/src/main/AndroidManifest.xml
-      - run: pip install pillow
-      - run: |
-          python3 - << 'PY'
-          from PIL import Image
-          import os
-          im = Image.open("IMG-20261224-WA6174.jpg").convert("RGB")
-          w,h = im.size
-          s = min(w,h)
-          im = im.crop(((w-s)//2,(h-s)//2,(w+s)//2,(h+s)//2))
-          sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
-          for k,v in sizes.items():
-              p = f"android/app/src/main/res/mipmap-{k}/ic_launcher.png"
-              os.makedirs(os.path.dirname(p), exist_ok=True)
-              im.resize((v,v)).save(p)
-          PY
+      - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: EasyChatPK-APK
+          name: app
           path: build/app/outputs/flutter-apk/app-release.apk
