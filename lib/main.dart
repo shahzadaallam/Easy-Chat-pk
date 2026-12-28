@@ -562,7 +562,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Color(0xFF075E54),
@@ -609,10 +609,12 @@ class _HomePageState extends State<HomePage> {
               Tab(text: 'CHATS'),
               Tab(text: 'STATUS'),
               Tab(text: 'CALLS'),
+              Tab(text: 'MARKETPLACE'),
+              Tab(text: 'PROFILE'),
             ],
           ),
         ),
-        body: TabBarView(children: [ChatsTab(), StatusTab(), CallsTab()]),
+        body: TabBarView(children: [ChatsTab(), StatusTab(), CallsTab(), MarketplaceTab(), ProfileTab()]),
         floatingActionButton: FloatingActionButton(
           backgroundColor: Color(0xFF25D366),
           onPressed: () => addContact(false),
@@ -2511,6 +2513,65 @@ class _SafePageState extends State<SafePage> {
           ))),
         ),
       ]),
+    );
+  }
+}
+class MarketplaceTab extends StatelessWidget {
+  MarketplaceTab({super.key});
+  final items = [
+    ['📱', 'Mobile Phone', 'Rs 25,000'],
+    ['💻', 'Laptop', 'Rs 85,000'],
+    ['🏍️', 'Bike', 'Rs 180,000'],
+    ['🚗', 'Car', 'Rs 2,500,000'],
+    ['⌚', 'Smart Watch', 'Rs 4,500'],
+    ['🎧', 'Headphones', 'Rs 3,000'],
+    ['👟', 'Shoes', 'Rs 5,500'],
+    ['🛋️', 'Sofa Set', 'Rs 45,000'],
+  ];
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: EdgeInsets.all(12),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2, crossAxisSpacing: 12,
+        mainAxisSpacing: 12, childAspectRatio: 0.85),
+      itemCount: items.length,
+      itemBuilder: (c, i) => Card(
+        child: InkWell(
+          onTap: () => ScaffoldMessenger.of(c).showSnackBar(
+            SnackBar(content: Text(items[i][1] + ' - ' + items[i][2]))),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(items[i][0], style: TextStyle(fontSize: 48)),
+              SizedBox(height: 8),
+              Text(items[i][1],
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(items[i][2], style: TextStyle(color: Colors.teal)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+class ProfileTab extends StatelessWidget {
+  const ProfileTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final info = user?.email ?? user?.phoneNumber ?? 'Easy Chat PK user';
+    return ListView(
+      children: [
+        const SizedBox(height: 24),
+        const CircleAvatar(radius: 45, backgroundColor: Color(0xFF075E54), child: Icon(Icons.person, size: 50, color: Colors.white)),
+        const SizedBox(height: 12),
+        Center(child: Text(info, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+        const SizedBox(height: 24),
+        const ListTile(leading: Icon(Icons.key, color: Color(0xFF075E54)), title: Text('Account'), subtitle: Text('Privacy, security, number change')),
+        const ListTile(leading: Icon(Icons.chat, color: Color(0xFF075E54)), title: Text('Chats'), subtitle: Text('Theme, wallpaper, chat history')),
+        const ListTile(leading: Icon(Icons.notifications, color: Color(0xFF075E54)), title: Text('Notifications'), subtitle: Text('Message, group tones')),
+        const ListTile(leading: Icon(Icons.help_outline, color: Color(0xFF075E54)), title: Text('Help'), subtitle: Text('Help centre, contact us')),
+      ],
     );
   }
 }
