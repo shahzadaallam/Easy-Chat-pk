@@ -9,7 +9,7 @@ jobs:
       - run: cp -r lib /tmp/lib_backup
       - run: flutter create --org com.example --project-name easy_chat_pk --overwrite .
       - run: cp -r /tmp/lib_backup/. lib/
-      - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher
+      - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher local_auth qr_flutter
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
