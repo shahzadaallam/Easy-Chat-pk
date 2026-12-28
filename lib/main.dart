@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'mega2_page.dart';
 import 'history_bookmarks.dart';
+import 'all_features.dart';
 String myName = 'Mera Naam';
 String myPhone = '03404315758';
 String myAbout = 'Hey there! I am using Easy Chat PK';
@@ -625,6 +626,9 @@ class _HomePageState extends State<HomePage> {
     title: Text('EasyChatPK'),
     content: Text('Version 1.0\nMade in Pakistan'),
   ));
+                  const PopupMenuItem(value: 'lock', child: Text('App Lock PIN')),
+const PopupMenuItem(value: 'urdu', child: Text('Urdu / English')),
+const PopupMenuItem(value: 'backup', child: Text('Backup Chats')),
                 } else {
                   setOnline();
                   setState(() {});
@@ -637,6 +641,13 @@ class _HomePageState extends State<HomePage> {
                   child: Text(darkMode.value ? 'Light Mode' : 'Dark Mode'),
                 ),
                 const PopupMenuItem(value: 'big', child: Text('Font Bara')),
+                } else if (v == 'lock') {
+  await showSetPin(context);
+} else if (v == 'urdu') {
+  urduNotifier.value = !urduNotifier.value;
+  setState(() {});
+} else if (v == 'backup') {
+  await backupChats(context, allChats.toString());
 const PopupMenuItem(value: 'small', child: Text('Font Chota')),
 const PopupMenuItem(value: 'share', child: Text('App Share Karo')),
 const PopupMenuItem(value: 'about', child: Text('About')),
