@@ -626,9 +626,13 @@ class _HomePageState extends State<HomePage> {
     title: Text('EasyChatPK'),
     content: Text('Version 1.0\nMade in Pakistan'),
   ));
-                  const PopupMenuItem(value: 'lock', child: Text('App Lock PIN')),
-const PopupMenuItem(value: 'urdu', child: Text('Urdu / English')),
-const PopupMenuItem(value: 'backup', child: Text('Backup Chats')),
+                  } else if (v == 'lock') {
+  await showSetPin(context);
+} else if (v == 'urdu') {
+  urduNotifier.value = !urduNotifier.value;
+  setState(() {});
+} else if (v == 'backup') {
+  await backupChats(context, allChats.toString());
                 } else {
                   setOnline();
                   setState(() {});
@@ -641,13 +645,9 @@ const PopupMenuItem(value: 'backup', child: Text('Backup Chats')),
                   child: Text(darkMode.value ? 'Light Mode' : 'Dark Mode'),
                 ),
                 const PopupMenuItem(value: 'big', child: Text('Font Bara')),
-                } else if (v == 'lock') {
-  await showSetPin(context);
-} else if (v == 'urdu') {
-  urduNotifier.value = !urduNotifier.value;
-  setState(() {});
-} else if (v == 'backup') {
-  await backupChats(context, allChats.toString());
+                const PopupMenuItem(value: 'lock', child: Text('App Lock PIN')),
+const PopupMenuItem(value: 'urdu', child: Text('Urdu / English')),
+const PopupMenuItem(value: 'backup', child: Text('Backup Chats')),
 const PopupMenuItem(value: 'small', child: Text('Font Chota')),
 const PopupMenuItem(value: 'share', child: Text('App Share Karo')),
 const PopupMenuItem(value: 'about', child: Text('About')),
