@@ -610,6 +610,21 @@ class _HomePageState extends State<HomePage> {
                 if (v == 'd') {
                   darkMode.value = !darkMode.value;
                   saveAll();
+               } else if (v == 'big') {
+  fontSizeNotifier.value = (fontSizeNotifier.value + 1).clamp(12, 22);
+  saveAll();
+  setState(() {});
+} else if (v == 'small') {
+  fontSizeNotifier.value = (fontSizeNotifier.value - 1).clamp(12, 22);
+  saveAll();
+  setState(() {});
+} else if (v == 'share') {
+  await launchUrl(Uri.parse('https://wa.me/?text=EasyChatPK%20app%20try%20karo'));
+} else if (v == 'about') {
+  showDialog(context: context, builder: (_) => const AlertDialog(
+    title: Text('EasyChatPK'),
+    content: Text('Version 1.0\nMade in Pakistan'),
+  ));
                 } else {
                   setOnline();
                   setState(() {});
@@ -621,6 +636,10 @@ class _HomePageState extends State<HomePage> {
                   value: 'd',
                   child: Text(darkMode.value ? 'Light Mode' : 'Dark Mode'),
                 ),
+                const PopupMenuItem(value: 'big', child: Text('Font Bara')),
+const PopupMenuItem(value: 'small', child: Text('Font Chota')),
+const PopupMenuItem(value: 'share', child: Text('App Share Karo')),
+const PopupMenuItem(value: 'about', child: Text('About')),
               ],
             ),
           ],
