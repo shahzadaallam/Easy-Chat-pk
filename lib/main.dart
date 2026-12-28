@@ -611,11 +611,11 @@ class _HomePageState extends State<HomePage> {
                   darkMode.value = !darkMode.value;
                   saveAll();
                } else if (v == 'big') {
-  fontSizeNotifier.value = (fontSizeNotifier.value + 1).clamp(12, 22);
+  fontSize = (fontSize + 1).clamp(12, 22).toDouble();
   saveAll();
   setState(() {});
 } else if (v == 'small') {
-  fontSizeNotifier.value = (fontSizeNotifier.value - 1).clamp(12, 22);
+  fontSize = (fontSize - 1).clamp(12, 22).toDouble();
   saveAll();
   setState(() {});
 } else if (v == 'share') {
