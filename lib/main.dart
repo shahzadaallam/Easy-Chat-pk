@@ -12,6 +12,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'mega2_page.dart';
+import 'history_bookmarks.dart';
 String myName = 'Mera Naam';
 String myPhone = '03404315758';
 String myAbout = 'Hey there! I am using Easy Chat PK';
@@ -580,12 +581,14 @@ class _HomePageState extends State<HomePage> {
                   TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
                   TextButton(onPressed: () async {
                     final q = Uri.encodeQueryComponent(c.text.trim());
+                    await Store.addHistory(c.text.trim());
                     Navigator.pop(d);
                     if (q.isNotEmpty) await launchUrl(Uri.parse('https://www.google.com/search?q=$q'), mode: LaunchMode.externalApplication);
                   }, child: const Text('Search')),
                 ],
               ));
             }),
+           IconButton(icon: Icon(Icons.history, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ListPage(title: 'Search History', future: Store.getHistory(), onTap: (s) => launchUrl(Uri.parse('https://www.google.com/search?q=${Uri.encodeQueryComponent(s)}'))))))),
             IconButton(icon: Icon(Icons.auto_awesome, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(icon: Icon(Icons.star, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(
