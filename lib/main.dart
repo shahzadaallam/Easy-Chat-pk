@@ -587,9 +587,13 @@ class _HomePageState extends State<HomePage> {
                   }, child: const Text('Search')),
                 ],
               ));
-            }),
-           IconButton(icon: Icon(Icons.history, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ListPage(title: 'Search History', future: Store.getHistory(), onTap: (s) => launchUrl(Uri.parse('https://www.google.com/search?q=${Uri.encodeQueryComponent(s)}'))))))),
-            IconButton(icon: Icon(Icons.auto_awesome, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
+            }),IconButton(
+  icon: Icon(Icons.history, color: Colors.black87),
+  onPressed: () {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ListPage(title: 'Search History', future: Store.getHistory(), onTap: (s) { launchUrl(Uri.parse('https://www.google.com/search?q=${Uri.encodeQueryComponent(s)}')); })));
+  },
+),
+        IconButton(icon: Icon(Icons.auto_awesome, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(icon: Icon(Icons.star, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(
               icon: Icon(Icons.people, color: Colors.black87),
