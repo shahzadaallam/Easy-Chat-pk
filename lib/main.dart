@@ -568,6 +568,9 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Color(0xFF075E54),
           title: Text('Easy Chat PK', style: TextStyle(color: Colors.white)),
           actions: [
+           IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), tooltip: 'Complaint', onPressed: () async {
+              await launchUrl(Uri.parse('https://wa.me/923404315758?text=Assalamualaikum%2C%20mujhe%20Easy%20Chat%20PK%20me%20complaint%20hai%3A%20'), mode: LaunchMode.externalApplication);
+            }),
             IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () {
               final c = TextEditingController();
               showDialog(context: context, builder: (d) => AlertDialog(
