@@ -569,13 +569,13 @@ class _HomePageState extends State<HomePage> {
           title: Text('Easy Chat PK', style: TextStyle(color: Colors.white)),
           actions: [
            IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), tooltip: 'Complaint', onPressed: () async {
-              await launchUrl(Uri.parse('https://wa.me/923404315758?text=Assalamualaikum%2C%20mujhe%20Easy%20Chat%20PK%20me%20complaint%20hai%3A%20'), mode: LaunchMode.externalApplication);
-            }),
+            await launchUrl(Uri.parse('https://wa.me/923404315758?text=Hello%2C%20I%20have%20a%20complaint%3A%20'), mode: LaunchMode.externalApplication);
+           }),
             IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () {
               final c = TextEditingController();
               showDialog(context: context, builder: (d) => AlertDialog(
                 title: const Text('Google Search'),
-                content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Search likho...')),
+                content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Search here...')),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
                   TextButton(onPressed: () async {
