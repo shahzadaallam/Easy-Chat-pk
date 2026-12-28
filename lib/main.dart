@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'mega2_page.dart';
 import 'history_bookmarks.dart';
-import 'all_features.dart';
+import 'All_features.dart';
 String myName = 'Mera Naam';
 String myPhone = '03404315758';
 String myAbout = 'Hey there! I am using Easy Chat PK';
