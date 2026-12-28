@@ -568,6 +568,21 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Color(0xFF075E54),
           title: Text('Easy Chat PK', style: TextStyle(color: Colors.white)),
           actions: [
+            IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () {
+              final c = TextEditingController();
+              showDialog(context: context, builder: (d) => AlertDialog(
+                title: const Text('Google Search'),
+                content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Search likho...')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                  TextButton(onPressed: () async {
+                    final q = Uri.encodeQueryComponent(c.text.trim());
+                    Navigator.pop(d);
+                    if (q.isNotEmpty) await launchUrl(Uri.parse('https://www.google.com/search?q=$q'), mode: LaunchMode.externalApplication);
+                  }, child: const Text('Search')),
+                ],
+              ));
+            }),
             IconButton(icon: Icon(Icons.auto_awesome, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(icon: Icon(Icons.star, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(
@@ -2558,8 +2573,7 @@ class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    final info = user?.email ?? user?.phoneNumber ?? 'Easy Chat PK user';
+  final info = '$myName\n$myPhone';
     return ListView(
       children: [
         const SizedBox(height: 24),
