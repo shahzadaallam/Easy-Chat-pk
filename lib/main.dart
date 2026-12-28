@@ -565,17 +565,17 @@ class _HomePageState extends State<HomePage> {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: Color(0xFF075E54),
-          title: Text('Easy Chat PK', style: TextStyle(color: Colors.white)),
+         backgroundColor: Colors.white, elevation: 0,
+         title: const Text('Easy Chat PK', style: TextStyle(color: Color(0xFF128C7E), fontSize: 22, fontWeight: FontWeight.bold)),
           actions: [
-           IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), tooltip: 'Complaint', onPressed: () async {
+           IconButton(icon: const Icon(Icons.support_agent, color: Colors.black87), tooltip: 'Complaint', onPressed: () async {
             await launchUrl(Uri.parse('https://wa.me/923404315758?text=Hello%2C%20I%20have%20a%20complaint%3A%20'), mode: LaunchMode.externalApplication);
            }),
-            IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () {
+            IconButton(icon: const Icon(Icons.search, color: Colors.black87), onPressed: () {
               final c = TextEditingController();
               showDialog(context: context, builder: (d) => AlertDialog(
                 title: const Text('Google Search'),
-                content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Search here...')),
+                content: TextField(controller: can, autofocus: true, decoration: const InputDecoration(hintText: 'Search here...')),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
                   TextButton(onPressed: () async {
@@ -586,26 +586,24 @@ class _HomePageState extends State<HomePage> {
                 ],
               ));
             }),
-            IconButton(icon: Icon(Icons.auto_awesome, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
-            IconButton(icon: Icon(Icons.star, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
+            IconButton(icon: Icon(Icons.auto_awesome, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
+            IconButton(icon: Icon(Icons.star, color: Colors.black87), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Mega2Page()))),
             IconButton(
-              icon: Icon(Icons.people, color: Colors.white),
+              icon: Icon(Icons.people, color: Colors.black87),
               onPressed: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => UsersPage())),
             ),
             IconButton(
-              icon: Icon(Icons.settings, color: Colors.white),
+              icon: Icon(Icons.settings, color: Colors.black87),
               onPressed: settings,
             ),
             PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, color: Colors.white),
+              icon: Icon(Icons.more_vert, color: Colors.black87),
               onSelected: (v) async {
                 if (v == 'd') {
                   darkMode.value = !darkMode.value;
                   saveAll();
                 } else {
-                  await Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => ProfilePage()));
                   setOnline();
                   setState(() {});
                 }
@@ -620,9 +618,9 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
           bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
+            labelColor: Color(0xFF128C7E),
+              unselectedLabelColor: Colors.grey,
+              indicatorColor: Color(0xFF128C7E),
             tabs: [
               Tab(text: 'CHATS'),
               Tab(text: 'STATUS'),
