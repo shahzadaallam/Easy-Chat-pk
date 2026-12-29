@@ -109,10 +109,11 @@ class _SabSyncPageState extends State<SabSyncPage> {
     }
   }
 
-  Future<void> pickVoice() async {
- final r = await FilePicker.pickFiles(type: FileType.audio, withData: true);
-    if (r == null || r.files.single.bytes == null) return;
-    await post('voices', {'from': widget.myPhone, 'name': widget.myName, 'audio': base64Encode(r.files.single.bytes!)});
+    Future<void> pickVoice() async {
+    final f = await FilePicker.pickFile(type: FileType.audio);
+    if (f == null) return;
+    final bytes = await f.readAsBytes();
+    await post('voices', {'from': widget.myPhone, 'name': widget.myName, 'audio': base64Encode(bytes)});
   }
 
   Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 6),
