@@ -459,6 +459,7 @@ class _HomePageState extends State<HomePage> {
         return ListView(
           shrinkWrap: true,
           children: [
+          sabFeaturesTile(context),
             ListTile(
               leading: Icon(Icons.apps),
               title: Text('Sab Features (50 wale)'),
