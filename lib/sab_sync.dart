@@ -110,7 +110,7 @@ class _SabSyncPageState extends State<SabSyncPage> {
   }
 
   Future<void> pickVoice() async {
-    final r = await FilePicker.platform.pickFiles(type: FileType.audio, withData: true);
+ final r = await FilePicker.pickFiles(type: FileType.audio, withData: true);
     if (r == null || r.files.single.bytes == null) return;
     await post('voices', {'from': widget.myPhone, 'name': widget.myName, 'audio': base64Encode(r.files.single.bytes!)});
   }
