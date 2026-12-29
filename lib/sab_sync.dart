@@ -37,7 +37,7 @@ class _SabSyncPageState extends State<SabSyncPage> {
     if (d is! Map) return [];
     return d.entries.map((e) => {'_key': e.key, ...Map<String, dynamic>.from(e.value)}).toList()
       ..sort((a, b) => (b['time'] ?? 0).compareTo(a['time'] ?? 0));
-  }
+  } 
 
   Future<void> presence(bool online, [String typing = '']) async {
     await http.patch(u('users/${widget.myPhone}'), body: jsonEncode({
