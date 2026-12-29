@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'sab_features.dart';
+Widget sabFeaturesTile(BuildContext context) {
+  return ListTile(
+    leading: const Icon(Icons.auto_awesome),
+    title: const Text('Sab Features'),
+    subtitle: const Text('Status, Group, Voice, Dark Mode'),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SabFeaturesPage()),
+      );
+    },
+  );
+}
 // ---------- 4. Urdu Language ----------
 final urduNotifier = ValueNotifier<bool>(false);
 String tr(String en, String ur) => urduNotifier.value ? ur : en;
