@@ -462,6 +462,14 @@ class _HomePageState extends State<HomePage> {
           children: [
           sabFeaturesTile(context),
             ListTile(
+  leading: Icon(Icons.sync),
+  title: Text('Sab Sync (Status/Group/Online)'),
+  onTap: () {
+    Navigator.pop(d);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => SabSyncPage(dbUrl: dbUrl, myPhone: myPhone, myName: myPhone)));
+  },
+),
+            ListTile(
               leading: Icon(Icons.apps),
               title: Text('Sab Features (50 wale)'),
               onTap: () {
