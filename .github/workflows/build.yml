@@ -9,7 +9,7 @@ jobs:
       - run: cp -r lib /tmp/lib_backup
       - run: flutter create --org com.shahzadaallam --project-name chatly --platforms=android .
       - run: cp -r /tmp/lib_backup/. lib/
-      - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher local_auth qr_flutter record audioplayer
+      - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher local_auth qr_flutter record 
       - run: echo Zmx1dHRlcl9sYXVuY2hlcl9pY29uczoKICBhbmRyb2lkOiB0cnVlCiAgaW9zOiBmYWxzZQogIGltYWdlX3BhdGg6ICJsaWIvSU1HLTIwMjYxMjMwLVdBMDk0My5qcGciCg== | base64 -d > flutter_launcher_icons.yaml
       - run: flutter pub add --dev flutter_launcher_icons && dart run flutter_launcher_icons
       - run: flutter build apk --release
