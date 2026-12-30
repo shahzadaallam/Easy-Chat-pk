@@ -10,6 +10,8 @@ jobs:
       - run: flutter create --org com.shahzadaallam --project-name chatly --platforms=android .
       - run: cp -r /tmp/lib_backup/. lib/
       - run: flutter pub add shared_preferences http image_picker file_picker record audioplayers path_provider share_plus url_launcher local_auth qr_flutter record audioplayers
+      - run: printf '\nflutter_launcher_icons:\n  android: true\n  image_path: "lib/IMG-20261230-WA0943.jpg"\n' >> pubspec.yaml
+      - run: flutter pub add --dev flutter_launcher_icons && dart run flutter_launcher_icons
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
